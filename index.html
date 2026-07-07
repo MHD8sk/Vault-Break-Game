@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault Break</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B2430;
+    --bg-vignette: radial-gradient(120% 120% at 50% -10%, #26313F 0%, #1B2430 55%, #141B24 100%);
+    --panel:#232F3B;
+    --panel-alt:#2C3A48;
+    --brass:#C9A24B;
+    --brass-dim:#8A7238;
+    --brass-glow: rgba(201,162,75,0.35);
+    --text:#EDE6D6;
+    --text-dim:#9BA8B4;
+    --green:#4CAF7D;
+    --green-dim: rgba(76,175,125,0.18);
+    --yellow:#E8B84B;
+    --yellow-dim: rgba(232,184,75,0.18);
+    --red:#D9645A;
+    --red-dim: rgba(217,100,90,0.18);
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-vignette);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    max-width:640px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+    min-height:100vh;
+  }
+  h1,h2,h3{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    margin:0 0 4px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin-bottom:6px;
+  }
+  .sub{ color:var(--text-dim); font-size:14px; margin:0 0 20px; line-height:1.5;}
+  .panel{
+    background:var(--panel);
+    border:1px solid rgba(201,162,75,0.18);
+    border-radius:var(--radius);
+    padding:22px;
+    margin-bottom:16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .btn{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:14px 18px;
+    min-height:46px;
+    border-radius:8px;
+    border:1px solid var(--brass-dim);
+    background:transparent;
+    color:var(--brass);
+    cursor:pointer;
+    transition: all .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:hover{ background:var(--brass-glow); }
+  .btn:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .btn-primary{
+    background:var(--brass);
+    color:#1B2430;
+    border-color:var(--brass);
+  }
+  .btn-primary:hover{ background:#dcb663; }
+  .btn-primary:disabled{
+    background:#4a4536; border-color:#4a4536; color:#8a8474; cursor:not-allowed;
+  }
+  .btn-ghost{ border-color: rgba(255,255,255,0.12); color:var(--text-dim); }
+  input[type=text]{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+    letter-spacing:.06em;
+    background:var(--panel-alt);
+    border:1px solid rgba(255,255,255,0.12);
+    color:var(--text);
+    padding:12px 14px;
+    border-radius:8px;
+    width:100%;
+  }
+  input[type=text]:focus-visible{ outline:2px solid var(--brass); outline-offset:1px; }
+  label.field-label{
+    display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px;
+    text-transform:uppercase; letter-spacing:.08em; font-family:'IBM Plex Mono',monospace;
+  }
+  .field{ margin-bottom:14px; }
+  .error{
+    color:var(--red); background:var(--red-dim); border:1px solid rgba(217,100,90,0.4);
+    padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:14px;
+  }
+  .code-display{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:34px; font-weight:600; letter-spacing:.2em; color:var(--brass);
+    text-align:center; padding:16px 0;
+  }
+  .dial-wrap{ display:flex; justify-content:center; margin: 6px 0 10px; }
+  .dial-wrap svg{ filter: drop-shadow(0 6px 18px rgba(0,0,0,0.4)); }
+  @media (prefers-reduced-motion: no-preference){
+    .dial-rotate{ animation: dialspin 40s linear infinite; transform-origin: 100px 100px; }
+  }
+  @keyframes dialspin{ from{ transform:rotate(0deg);} to{ transform:rotate(360deg);} }
+
+  .player-list{ list-style:none; padding:0; margin:0; }
+  .player-list li{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 4px; border-bottom:1px solid rgba(255,255,255,0.06);
+    font-size:14px;
+  }
+  .player-list li:last-child{ border-bottom:none; }
+  .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; padding:3px 8px; border-radius:5px;
+  }
+  .tag-host{ background:var(--brass-glow); color:var(--brass); }
+  .tag-ready{ background:var(--green-dim); color:var(--green); }
+  .tag-wait{ background:rgba(255,255,255,0.06); color:var(--text-dim); }
+
+  .digit-boxes{ display:flex; gap:8px; justify-content:center; margin:14px 0; }
+  .digit-tile{
+    width:52px; height:64px; border-radius:8px;
+    background:var(--panel-alt);
+    border:2px solid var(--brass-dim);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-size:24px; font-weight:600;
+    position:relative;
+  }
+  .digit-tile.green{ border-color:var(--green); background:var(--green-dim); }
+  .digit-tile.yellow{ border-color:var(--yellow); background:var(--yellow-dim); }
+  .digit-tile.red{ border-color:var(--red); background:var(--red-dim); }
+  .digit-tile .mark{ margin-top:2px; }
+
+  .legend{
+    display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:var(--text-dim);
+    margin: 4px 0 18px; align-items:center;
+  }
+  .legend .item{ display:flex; align-items:center; gap:6px; }
+
+  .turn-banner{
+    padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px;
+    border:1px solid rgba(201,162,75,0.3); background:var(--panel-alt);
+  }
+  .turn-banner.mine{ border-color:var(--green); background:var(--green-dim); color:var(--green); }
+
+  .target-picker{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .target-btn{
+    padding:8px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.15);
+    background:transparent; color:var(--text); font-size:13px; cursor:pointer;
+  }
+  .target-btn.selected{ background:var(--brass); color:#1B2430; border-color:var(--brass); font-weight:600; }
+
+  .history{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .history-entry{
+    background:var(--panel-alt); border-radius:8px; padding:10px 12px;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .history-meta{ font-size:12px; color:var(--text-dim); margin-bottom:6px; font-family:'IBM Plex Mono',monospace;}
+  .mini-tiles{ display:flex; gap:6px; }
+  .mini-tile{
+    width:32px; height:40px; border-radius:6px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace;
+    font-size:15px; font-weight:600; border:1.5px solid;
+  }
+  .mini-tile.green{ border-color:var(--green); background:var(--green-dim); color:var(--green);}
+  .mini-tile.yellow{ border-color:var(--yellow); background:var(--yellow-dim); color:var(--yellow);}
+  .mini-tile.red{ border-color:var(--red); background:var(--red-dim); color:var(--red);}
+  .mini-tile .mark{ font-size:10px; margin-top:1px; }
+
+  .winner-banner{
+    text-align:center; padding:30px 20px; border-radius:12px;
+    background: linear-gradient(180deg, var(--panel-alt), var(--panel));
+    border:1px solid var(--brass);
+  }
+  .winner-banner .crown{ font-size:38px; margin-bottom:8px; }
+  .footer-note{ font-size:12px; color:var(--text-dim); text-align:center; margin-top:26px; line-height:1.6;}
+  a.linklike{ color:var(--brass); cursor:pointer; text-decoration:underline; }
+  .segmented{ display:flex; gap:8px; }
+  .seg-btn{
+    flex:1; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.15);
+    background:transparent; color:var(--text); cursor:pointer; font-family:'IBM Plex Mono',monospace;
+  }
+  .seg-btn.selected{ background:var(--brass); color:#1B2430; border-color:var(--brass); font-weight:600;}
+
+  .setup-steps{ list-style:none; padding:0; margin:0; counter-reset:step; }
+  .setup-steps li{
+    counter-increment:step; position:relative; padding:0 0 18px 34px; font-size:13.5px;
+    color:var(--text-dim); line-height:1.6;
+  }
+  .setup-steps li::before{
+    content:counter(step); position:absolute; left:0; top:0; width:22px; height:22px;
+    border-radius:50%; border:1px solid var(--brass); color:var(--brass);
+    font-family:'IBM Plex Mono',monospace; font-size:11px; display:flex; align-items:center; justify-content:center;
+  }
+  .setup-steps code, .codeblock code{ color:var(--brass); }
+  .codeblock{
+    background:#141B24; border:1px solid rgba(255,255,255,0.08); border-radius:8px;
+    padding:12px 14px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:#c9d4de;
+    overflow-x:auto; white-space:pre; margin:10px 0;
+  }
+  .status-dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+
+  .topbar{ display:flex; align-items:center; margin-bottom:22px; }
+  .brand{
+    font-family:'Fraunces', serif; font-weight:700; font-size:17px; color:var(--brass);
+    cursor:pointer; letter-spacing:.02em; -webkit-tap-highlight-color:transparent;
+    display:inline-flex; align-items:center; gap:7px; padding:4px 2px;
+  }
+  .brand:hover{ opacity:0.85; }
+  .brand:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; border-radius:4px; }
+
+  .history-group{
+    background:var(--panel-alt); border:1px solid rgba(255,255,255,0.06); border-radius:8px;
+    margin-bottom:10px; overflow:hidden;
+  }
+  .history-group summary{
+    list-style:none; cursor:pointer; padding:12px 14px; display:flex; align-items:center;
+    justify-content:space-between; font-size:13.5px; font-weight:600; color:var(--text);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .history-group summary::-webkit-details-marker{ display:none; }
+  .history-group summary::after{
+    content:'\25BE'; color:var(--brass-dim); font-size:11px; transition: transform .15s ease;
+  }
+  .history-group[open] summary::after{ transform: rotate(180deg); }
+  .history-group.mine summary{ color:var(--brass); }
+  .count-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);
+    background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:10px; margin-left:auto; margin-right:10px;
+  }
+  .history-group-body{ padding: 0 14px 14px; display:flex; flex-direction:column; gap:10px; }
+
+  @media (max-width:380px){
+    .digit-tile{ width:44px; height:56px; font-size:20px; }
+    .code-display{ font-size:26px; }
+    #app{ padding:20px 14px 50px; }
+  }
+  button, a.linklike, .brand{ touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- Firebase (compat SDK) -->
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js"></script>
+
+<script>
+(function(){
+
+/* =========================================================================
+   FIREBASE SETUP
+   Paste your own free Firebase project's config below. Steps are shown
+   in-app on first load if this is left as-is, and are also in the README
+   panel rendered by screenSetupNeeded().
+   ========================================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyCf6E_YZPx1eZSnW8z8Im-PkAmtJWE21Mo",
+  authDomain: "vaultcodegame.firebaseapp.com",
+  projectId: "vaultcodegame",
+  storageBucket: "vaultcodegame.firebasestorage.app",
+  messagingSenderId: "100004256873",
+  appId: "1:100004256873:web:d7ba5311e8509c370c16f8"
+};
+
+const ROOMS_COLLECTION = 'vaultBreakRooms';
+const CONFIG_MISSING = !firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('PASTE_YOUR') === 0;
+
+let db = null;
+if(!CONFIG_MISSING){
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }catch(e){ console.error('Firebase init failed', e); }
+}
+
+function roomRef(code){ return db.collection(ROOMS_COLLECTION).doc(code); }
+
+async function getRoomOnce(code){
+  try{
+    const snap = await roomRef(code).get();
+    return snap.exists ? snap.data() : null;
+  }catch(e){ console.error(e); return null; }
+}
+
+async function createRoomDoc(code, room){
+  try{
+    const ref = roomRef(code);
+    const snap = await ref.get();
+    if(snap.exists) return false;
+    await ref.set(room);
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
+
+// Runs updateFn(room) inside a transaction; updateFn mutates room in place
+// and may throw a string reason to abort. Returns the resulting room, or
+// throws the abort reason.
+async function updateRoomTx(code, updateFn){
+  const ref = roomRef(code);
+  return db.runTransaction(async (tx)=>{
+    const snap = await tx.get(ref);
+    if(!snap.exists) throw 'not-found';
+    const room = snap.data();
+    updateFn(room);
+    tx.set(ref, room);
+    return room;
+  });
+}
+
+let unsubscribeRoom = null;
+function subscribeRoom(code){
+  if(unsubscribeRoom) unsubscribeRoom();
+  unsubscribeRoom = roomRef(code).onSnapshot(
+    snap => { if(snap.exists) handleRoomUpdate(snap.data()); },
+    err => console.error('snapshot error', err)
+  );
+}
+function stopSubscription(){
+  if(unsubscribeRoom){ unsubscribeRoom(); unsubscribeRoom = null; }
+}
+
+const SESSION_KEY = 'vaultbreak_session';
+function saveSession(){
+  try{
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      playerId: S.playerId, playerName: S.playerName, roomCode: S.roomCode
+    }));
+  }catch(e){ /* storage unavailable, refresh persistence just won't work */ }
+}
+function loadSession(){
+  try{
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function clearSession(){
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+}
+
+function genId(){ return Math.random().toString(36).slice(2,10); }
+function genCode(){
+  const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let c='';
+  for(let i=0;i<4;i++) c+=letters[Math.floor(Math.random()*letters.length)];
+  return c;
+}
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function computeFeedback(secret, guess){
+  const n = secret.length;
+  const result = new Array(n).fill(null);
+  const remaining = {};
+  for(let i=0;i<n;i++){
+    if(guess[i]===secret[i]) result[i]='green';
+  }
+  for(let i=0;i<n;i++){
+    if(result[i]!=='green'){
+      remaining[secret[i]] = (remaining[secret[i]]||0)+1;
+    }
+  }
+  for(let i=0;i<n;i++){
+    if(result[i]!=='green'){
+      const d = guess[i];
+      if(remaining[d] > 0){ result[i]='yellow'; remaining[d]--; }
+      else result[i]='red';
+    }
+  }
+  return result;
+}
+
+/* ---------- state ---------- */
+const S = {
+  screen: CONFIG_MISSING ? 'setup-needed' : 'home',
+  error:'',
+  playerId: genId(),
+  playerName:'',
+  roomCode:'',
+  room:null,
+  digitCountChoice:4,
+  draftJoinName:'', draftJoinCode:'',
+  draftCreateName:'',
+  draftSecret:'',
+  draftGuess:'',
+  selectedTarget:null,
+};
+
+function screenForStatus(status){
+  if(status==='lobby') return 'lobby';
+  if(status==='setup') return 'setup';
+  if(status==='playing') return 'playing';
+  if(status==='finished') return 'finished';
+  return null;
+}
+
+function handleRoomUpdate(fresh){
+  const changed = JSON.stringify(fresh) !== JSON.stringify(S.room);
+  S.room = fresh;
+  if(!changed) return;
+
+  const inRoomScreens = ['lobby','setup','playing','finished'];
+  if(!inRoomScreens.includes(S.screen)) return;
+
+  const targetScreen = screenForStatus(fresh.status);
+  if(targetScreen && S.screen !== targetScreen){
+    S.screen = targetScreen;
+    fullRender();
+    return;
+  }
+
+  if(S.screen==='setup'){
+    const me = fresh.players.find(p=>p.id===S.playerId);
+    if(me && me.ready){
+      patchReadyList();
+      return;
+    }
+  }
+  fullRender();
+}
+
+function patchReadyList(){
+  const el = document.getElementById('readyList');
+  if(!el || !S.room) return;
+  el.innerHTML = S.room.players.map(p=>{
+    const isHost = S.room.players[0].id===p.id;
+    return `<li><span>${escapeHtml(p.name)}${isHost?' <span class="tag tag-host">host</span>':''}</span>
+      <span class="tag ${p.ready?'tag-ready':'tag-wait'}">${p.ready?'ready':'setting code'}</span></li>`;
+  }).join('');
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------- actions ---------- */
+const Game = {
+
+  goHome(){
+    stopSubscription();
+    clearSession();
+    Object.assign(S, {screen:'home', error:'', room:null, roomCode:'', selectedTarget:null, draftSecret:'', draftGuess:''});
+    fullRender();
+  },
+
+  showCreate(){ S.screen='create'; S.error=''; fullRender(); },
+  showJoin(){ S.screen='join'; S.error=''; fullRender(); },
+
+  setDigitChoice(n){ S.digitCountChoice = n; fullRender(); },
+
+  updateDraft(field, val){ S[field] = val; },
+
+  async createRoom(){
+    const name = (document.getElementById('createName').value || '').trim().slice(0,15);
+    if(!name){ S.error='Enter a name to host with.'; fullRender(); return; }
+    let code, ok = false;
+    for(let i=0;i<6 && !ok;i++){
+      code = genCode();
+      const room = {
+        code, digitCount: S.digitCountChoice, status:'lobby',
+        players:[{id:S.playerId, name, secret:null, ready:false}],
+        turnOrder:[], currentTurn:0, history:[], winner:null
+      };
+      ok = await createRoomDoc(code, room);
+      if(ok){
+        S.playerName = name; S.roomCode = code; S.room = room; S.screen='lobby'; S.error='';
+        saveSession();
+        subscribeRoom(code);
+      }
+    }
+    if(!ok){ S.error='Could not reach the vault backend. Check your Firebase config and internet connection.'; }
+    fullRender();
+  },
+
+  async joinRoom(){
+    const name = (document.getElementById('joinName').value || '').trim().slice(0,15);
+    const code = (document.getElementById('joinCode').value || '').trim().toUpperCase();
+    if(!name){ S.error='Enter a name.'; fullRender(); return; }
+    if(!code){ S.error='Enter the vault code.'; fullRender(); return; }
+    const existing = await getRoomOnce(code);
+    if(!existing){ S.error='No vault found with that code.'; fullRender(); return; }
+    if(existing.status!=='lobby'){ S.error='That game has already started.'; fullRender(); return; }
+    try{
+      const room = await updateRoomTx(code, (room)=>{
+        if(room.status!=='lobby') throw 'started';
+        if(room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw 'taken';
+        room.players.push({id:S.playerId, name, secret:null, ready:false});
+      });
+      S.playerName = name; S.roomCode = code; S.room = room; S.screen='lobby'; S.error='';
+      saveSession();
+      subscribeRoom(code);
+    }catch(reason){
+      if(reason==='started') S.error='That game has already started.';
+      else if(reason==='taken') S.error='That name is taken in this vault.';
+      else if(reason==='not-found') S.error='No vault found with that code.';
+      else S.error='Could not join. Check your connection and try again.';
+    }
+    fullRender();
+  },
+
+  async startSetup(){
+    try{
+      const room = await updateRoomTx(S.roomCode, (room)=>{
+        if(room.players.length < 2) throw 'need-more';
+        room.status='setup';
+      });
+      S.room = room; S.screen='setup'; S.error='';
+    }catch(reason){
+      S.error = reason==='need-more' ? 'Need at least 2 players before you crack in.' : 'Could not start. Try again.';
+    }
+    fullRender();
+  },
+
+  onSecretInput(val){
+    const dc = S.room.digitCount;
+    val = val.replace(/[^0-9]/g,'').slice(0,dc);
+    S.draftSecret = val;
+    const input = document.getElementById('secretInput');
+    if(input) input.value = val;
+    renderDigitPreview('secretPreview', val, dc);
+  },
+
+  async submitSecret(){
+    const dc = S.room.digitCount;
+    if(S.draftSecret.length !== dc){ S.error=`Your code needs exactly ${dc} digits.`; fullRender(); return; }
+    try{
+      const room = await updateRoomTx(S.roomCode, (room)=>{
+        const me = room.players.find(p=>p.id===S.playerId);
+        me.secret = S.draftSecret; me.ready = true;
+        if(room.players.every(p=>p.ready)){
+          room.status='playing';
+          room.turnOrder = shuffle(room.players.map(p=>p.id));
+          room.currentTurn = 0;
+        }
+      });
+      S.room = room; S.error='';
+      S.screen = room.status==='playing' ? 'playing' : 'setup';
+    }catch(e){
+      S.error = 'Could not lock in your code. Try again.';
+    }
+    fullRender();
+  },
+
+  selectTarget(id){ S.selectedTarget = id; fullRender(); },
+
+  onGuessInput(val){
+    const dc = S.room.digitCount;
+    val = val.replace(/[^0-9]/g,'').slice(0,dc);
+    S.draftGuess = val;
+    const input = document.getElementById('guessInput');
+    if(input) input.value = val;
+    renderDigitPreview('guessPreview', val, dc);
+  },
+
+  async submitGuess(){
+    const dc = S.room.digitCount;
+    if(!S.selectedTarget){ S.error='Choose who you are cracking.'; fullRender(); return; }
+    if(S.draftGuess.length !== dc){ S.error=`Enter exactly ${dc} digits.`; fullRender(); return; }
+    const guessSnapshot = S.draftGuess;
+    const targetId = S.selectedTarget;
+    try{
+      const room = await updateRoomTx(S.roomCode, (room)=>{
+        const currentId = room.turnOrder[room.currentTurn];
+        if(currentId !== S.playerId) throw 'not-your-turn';
+        const target = room.players.find(p=>p.id===targetId);
+        const me = room.players.find(p=>p.id===S.playerId);
+        const feedback = computeFeedback(target.secret, guessSnapshot);
+        room.history.push({
+          by:S.playerId, byName:me.name, target:target.id, targetName:target.name,
+          guess:guessSnapshot, feedback
+        });
+        if(feedback.every(f=>f==='green')){
+          room.status='finished';
+          room.winner = {id:me.id, name:me.name, targetName:target.name, code:guessSnapshot};
+        } else {
+          room.currentTurn = (room.currentTurn+1) % room.turnOrder.length;
+        }
+      });
+      S.room = room; S.error=''; S.draftGuess=''; S.selectedTarget=null;
+      S.screen = room.status==='finished' ? 'finished' : 'playing';
+    }catch(reason){
+      S.error = reason==='not-your-turn' ? "It's not your turn anymore." : 'Could not submit that guess. Try again.';
+    }
+    fullRender();
+  },
+
+  async playAgain(){
+    try{
+      const room = await updateRoomTx(S.roomCode, (room)=>{
+        room.status='setup';
+        room.history=[];
+        room.winner=null;
+        room.currentTurn=0;
+        room.turnOrder=[];
+        room.players.forEach(p=>{ p.secret=null; p.ready=false; });
+      });
+      S.room = room; S.screen='setup'; S.draftSecret=''; S.error='';
+    }catch(e){
+      S.error = 'Could not start a new round. Try again.';
+    }
+    fullRender();
+  }
+};
+window.Game = Game;
+
+function renderDigitPreview(elId, val, dc){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  let html='';
+  for(let i=0;i<dc;i++){
+    html += `<div class="digit-tile">${val[i] !== undefined ? val[i] : ''}</div>`;
+  }
+  el.innerHTML = html;
+}
+
+/* ---------- render ---------- */
+function dialSvg(){
+  return `<div class="dial-wrap"><svg width="150" height="150" viewBox="0 0 200 200">
+    <g class="dial-rotate">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#8A7238" stroke-width="3"/>
+      <circle cx="100" cy="100" r="70" fill="#232F3B" stroke="#C9A24B" stroke-width="2"/>
+      ${[0,1,2,3,4,5,6,7,8,9].map(n=>{
+        const ang = (n/10)*2*Math.PI - Math.PI/2;
+        const x = 100 + 78*Math.cos(ang);
+        const y = 100 + 78*Math.sin(ang);
+        return `<text x="${x}" y="${y+4}" fill="#C9A24B" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">${n}</text>`;
+      }).join('')}
+    </g>
+    <circle cx="100" cy="100" r="6" fill="#C9A24B"/>
+    <line x1="100" y1="100" x2="100" y2="40" stroke="#EDE6D6" stroke-width="2"/>
+  </svg></div>`;
+}
+
+function legendHtml(){
+  return `<div class="legend">
+    <div class="item"><span style="color:var(--green);font-size:16px;">▪</span> right digit, right spot</div>
+    <div class="item"><span style="color:var(--yellow);font-size:16px;">▲</span> right digit, wrong spot</div>
+    <div class="item"><span style="color:var(--red);font-size:16px;">✕</span> not in the code</div>
+  </div>`;
+}
+
+function buildHistoryGroups(room, myId){
+  const byPlayer = {};
+  room.players.forEach(p=>{ byPlayer[p.id] = {playerId:p.id, playerName:p.name, entries:[]}; });
+  room.history.forEach(h=>{
+    if(byPlayer[h.by]) byPlayer[h.by].entries.push(h);
+  });
+  const order = [myId, ...room.players.map(p=>p.id).filter(id=>id!==myId)];
+  return order.map(id=>byPlayer[id]).filter(Boolean);
+}
+
+function markFor(status){
+  if(status==='green') return '■';
+  if(status==='yellow') return '▲';
+  return '✕';
+}
+
+function screenSetupNeeded(){
+  return `
+    <div class="eyebrow">One-time setup</div>
+    <h1>Connect a free backend</h1>
+    <p class="sub">Vault Break needs somewhere to store rooms so players on different devices can see the same game. Firebase's free tier (Spark plan, no credit card) works well and takes a few minutes.</p>
+    <div class="panel">
+      <ol class="setup-steps">
+        <li>Go to <code>console.firebase.google.com</code> and create a new project (Analytics can be off).</li>
+        <li>Inside the project, click <code>Build &rarr; Firestore Database &rarr; Create database</code>. Any region is fine, start in production mode.</li>
+        <li>Open the <code>Rules</code> tab of Firestore and replace the contents with:
+          <div class="codeblock">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /vaultBreakRooms/{roomCode} {
+      allow read, write: if true;
+    }
+  }
+}</div>
+          then click <code>Publish</code>. (This keeps it open so friends can join without logging in &mdash; fine for a casual game with random room codes.)
+        </li>
+        <li>Back in Project settings (gear icon) &rarr; <code>General</code>, scroll to "Your apps" and click the <code>&lt;/&gt;</code> web icon to register a web app. Give it any nickname.</li>
+        <li>Copy the <code>firebaseConfig</code> object it shows you.</li>
+        <li>Open this HTML file in a text editor, find the <code>firebaseConfig</code> object near the top of the <code>&lt;script&gt;</code> tag, and paste your values in. Save the file.</li>
+        <li>Reopen the file &mdash; it will now work for anyone you send it to.</li>
+      </ol>
+    </div>
+    <p class="footer-note">You only need to do this once. After that, the same file works across any browser, phone, or computer.</p>
+  `;
+}
+
+function screenHome(){
+  return `
+    ${dialSvg()}
+    <div style="text-align:center;">
+      <div class="eyebrow">A code-breaking game for 2+ players</div>
+      <h1>Vault Break</h1>
+      <p class="sub">Set a secret combination. Take turns cracking everyone else's.<br>First one to guess a code exactly wins the vault.</p>
+    </div>
+    <div class="row" style="justify-content:center; margin-top:18px;">
+      <button class="btn btn-primary" onclick="Game.showCreate()">Host a vault</button>
+      <button class="btn" onclick="Game.showJoin()">Join with a code</button>
+    </div>
+  `;
+}
+
+function screenCreate(){
+  return `
+    <div class="eyebrow">Host a vault</div>
+    <h2>Set up the game</h2>
+    <p class="sub">Choose a code length, then share your vault code with the others.</p>
+    ${S.error ? `<div class="error">${escapeHtml(S.error)}</div>`:''}
+    <div class="panel">
+      <div class="field">
+        <label class="field-label">Your name <span style="opacity:.6;">(max 15 characters)</span></label>
+        <input type="text" id="createName" maxlength="15" placeholder="e.g. Nadia" value="${escapeHtml(S.draftCreateName)}" oninput="Game.updateDraft('draftCreateName', this.value)">
+      </div>
+      <div class="field">
+        <label class="field-label">Combination length</label>
+        <div class="segmented">
+          <button class="seg-btn ${S.digitCountChoice===3?'selected':''}" onclick="Game.setDigitChoice(3)">3 digits</button>
+          <button class="seg-btn ${S.digitCountChoice===4?'selected':''}" onclick="Game.setDigitChoice(4)">4 digits</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="Game.createRoom()">Create vault</button>
+    </div>
+    <a class="linklike" onclick="Game.goHome()">&larr; back</a>
+  `;
+}
+
+function screenJoin(){
+  return `
+    <div class="eyebrow">Join a vault</div>
+    <h2>Enter the code</h2>
+    <p class="sub">Ask your host for the 4-letter vault code.</p>
+    ${S.error ? `<div class="error">${escapeHtml(S.error)}</div>`:''}
+    <div class="panel">
+      <div class="field">
+        <label class="field-label">Your name <span style="opacity:.6;">(max 15 characters)</span></label>
+        <input type="text" id="joinName" maxlength="15" placeholder="e.g. Karim" value="${escapeHtml(S.draftJoinName)}" oninput="Game.updateDraft('draftJoinName', this.value)">
+      </div>
+      <div class="field">
+        <label class="field-label">Vault code</label>
+        <input type="text" id="joinCode" placeholder="e.g. QKPZ" style="text-transform:uppercase;" value="${escapeHtml(S.draftJoinCode)}" oninput="Game.updateDraft('draftJoinCode', this.value.toUpperCase())">
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="Game.joinRoom()">Join vault</button>
+    </div>
+    <a class="linklike" onclick="Game.goHome()">&larr; back</a>
+  `;
+}
+
+function screenLobby(){
+  const room = S.room;
+  const isHost = room.players[0].id === S.playerId;
+  return `
+    <div class="eyebrow">Vault code</div>
+    <div class="code-display">${room.code}</div>
+    <p class="sub" style="text-align:center;">Share this code &mdash; combination length: <strong style="color:var(--brass);">${room.digitCount} digits</strong></p>
+    ${S.error ? `<div class="error">${escapeHtml(S.error)}</div>`:''}
+    <div class="panel">
+      <h3 style="font-size:15px; font-family:'IBM Plex Sans'; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:10px;">Players in the vault</h3>
+      <ul class="player-list">
+        ${room.players.map((p,i)=>`<li><span>${escapeHtml(p.name)}</span>${i===0?'<span class="tag tag-host">host</span>':''}</li>`).join('')}
+      </ul>
+    </div>
+    ${isHost
+      ? `<button class="btn btn-primary" style="width:100%;" ${room.players.length<2?'disabled':''} onclick="Game.startSetup()">Start &mdash; everyone sets their code</button>
+         ${room.players.length<2 ? '<p class="sub" style="text-align:center;">Waiting for at least one more player&hellip;</p>' : ''}`
+      : `<p class="sub" style="text-align:center;">Waiting for the host to start the game&hellip;</p>`
+    }
+    <p class="footer-note">Leave this open &mdash; new players will appear here automatically.</p>
+  `;
+}
+
+function screenSetup(){
+  const room = S.room;
+  const me = room.players.find(p=>p.id===S.playerId);
+  if(me && me.ready){
+    return `
+      <div class="eyebrow">Code locked in</div>
+      <h2>Waiting on the vault</h2>
+      <p class="sub">Everyone needs to set a ${room.digitCount}-digit code before the cracking begins.</p>
+      <div class="panel">
+        <ul class="player-list" id="readyList">
+          ${room.players.map(p=>{
+            const isHost = room.players[0].id===p.id;
+            return `<li><span>${escapeHtml(p.name)}${isHost?' <span class="tag tag-host">host</span>':''}</span>
+              <span class="tag ${p.ready?'tag-ready':'tag-wait'}">${p.ready?'ready':'setting code'}</span></li>`;
+          }).join('')}
+        </ul>
+      </div>
+    `;
+  }
+  return `
+    <div class="eyebrow">Your turn to choose</div>
+    <h2>Set your secret code</h2>
+    <p class="sub">Pick ${room.digitCount} digits (0&ndash;9, repeats allowed). No one else can see this.</p>
+    ${S.error ? `<div class="error">${escapeHtml(S.error)}</div>`:''}
+    <div class="panel">
+      <div id="secretPreview" class="digit-boxes">
+        ${Array.from({length:room.digitCount}).map((_,i)=>`<div class="digit-tile">${S.draftSecret[i] !== undefined ? S.draftSecret[i] : ''}</div>`).join('')}
+      </div>
+      <input type="text" id="secretInput" inputmode="numeric" placeholder="${'•'.repeat(room.digitCount)}"
+        style="text-align:center; letter-spacing:.4em; font-size:20px;"
+        value="${escapeHtml(S.draftSecret)}" oninput="Game.onSecretInput(this.value)">
+      <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="Game.submitSecret()">Lock it in</button>
+    </div>
+  `;
+}
+
+function screenPlaying(){
+  const room = S.room;
+  const me = room.players.find(p=>p.id===S.playerId);
+  const currentId = room.turnOrder[room.currentTurn];
+  const isMyTurn = currentId === S.playerId;
+  const currentName = room.players.find(p=>p.id===currentId).name;
+  const others = room.players.filter(p=>p.id!==S.playerId);
+
+  const groups = buildHistoryGroups(room, S.playerId);
+  const historyHtml = groups.map(g=>{
+    const isMe = g.playerId === S.playerId;
+    const entriesHtml = g.entries.slice().reverse().map(h=>`
+      <div class="history-entry">
+        <div class="history-meta">cracking ${escapeHtml(h.targetName)}</div>
+        <div class="mini-tiles">
+          ${h.guess.split('').map((d,i)=>`<div class="mini-tile ${h.feedback[i]}"><span>${d}</span><span class="mark">${markFor(h.feedback[i])}</span></div>`).join('')}
+        </div>
+      </div>
+    `).join('') || '<p class="sub" style="margin:0;">No guesses yet.</p>';
+    return `<details class="history-group ${isMe?'mine':''}" ${isMe?'open':''}>
+      <summary>${isMe?'Your guesses':escapeHtml(g.playerName)}<span class="count-tag">${g.entries.length}</span></summary>
+      <div class="history-group-body">${entriesHtml}</div>
+    </details>`;
+  }).join('');
+
+  let actionHtml = '';
+  if(isMyTurn){
+    actionHtml = `
+      <div class="panel">
+        <label class="field-label">Who are you cracking?</label>
+        <div class="target-picker">
+          ${others.map(p=>`<button class="target-btn ${S.selectedTarget===p.id?'selected':''}" onclick="Game.selectTarget('${p.id}')">${escapeHtml(p.name)}</button>`).join('')}
+        </div>
+        <label class="field-label">Your guess</label>
+        <div id="guessPreview" class="digit-boxes">
+          ${Array.from({length:room.digitCount}).map((_,i)=>`<div class="digit-tile">${S.draftGuess[i] !== undefined ? S.draftGuess[i] : ''}</div>`).join('')}
+        </div>
+        <input type="text" id="guessInput" inputmode="numeric" placeholder="${'•'.repeat(room.digitCount)}"
+          style="text-align:center; letter-spacing:.4em; font-size:20px;"
+          value="${escapeHtml(S.draftGuess)}" oninput="Game.onGuessInput(this.value)">
+        <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="Game.submitGuess()">Submit guess</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="eyebrow">Cracking in progress</div>
+    <h2>Vault ${room.code}</h2>
+    <div class="turn-banner ${isMyTurn?'mine':''}">
+      ${isMyTurn ? 'Your turn &mdash; pick a target and guess.' : `Waiting on <strong>${escapeHtml(currentName)}</strong>&rsquo;s turn&hellip;`}
+    </div>
+    ${S.error ? `<div class="error">${escapeHtml(S.error)}</div>`:''}
+    ${legendHtml()}
+    ${actionHtml}
+    <h3 style="font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-top:20px;">Guess history</h3>
+    <div class="history">${historyHtml || '<p class="sub">No guesses yet.</p>'}</div>
+  `;
+}
+
+function screenFinished(){
+  const room = S.room;
+  const iWon = room.winner.id === S.playerId;
+  const isHost = room.players[0].id === S.playerId;
+  return `
+    <div class="winner-banner">
+      <div class="crown">${iWon ? '&#127942;' : '&#128274;'}</div>
+      <h2>${iWon ? 'You cracked the vault!' : `${escapeHtml(room.winner.name)} cracked ${escapeHtml(room.winner.targetName)}'s vault!`}</h2>
+      <p class="sub">The winning code was <strong style="color:var(--brass); font-family:'IBM Plex Mono',monospace;">${escapeHtml(room.winner.code)}</strong></p>
+    </div>
+    ${isHost ? `<button class="btn btn-primary" style="width:100%; margin-top:18px;" onclick="Game.playAgain()">Play again with this group</button>` : `<p class="sub" style="text-align:center; margin-top:18px;">Waiting for the host to start a new round&hellip;</p>`}
+    <div style="text-align:center; margin-top:10px;"><a class="linklike" onclick="Game.goHome()">Leave to home</a></div>
+  `;
+}
+
+function screenLoading(){
+  return `<div style="text-align:center; padding:80px 0; color:var(--text-dim);">Reopening your vault&hellip;</div>`;
+}
+
+function fullRender(){
+  const app = document.getElementById('app');
+  let html = '';
+  switch(S.screen){
+    case 'setup-needed': html = screenSetupNeeded(); break;
+    case 'loading': html = screenLoading(); break;
+    case 'home': html = screenHome(); break;
+    case 'create': html = screenCreate(); break;
+    case 'join': html = screenJoin(); break;
+    case 'lobby': html = screenLobby(); break;
+    case 'setup': html = screenSetup(); break;
+    case 'playing': html = screenPlaying(); break;
+    case 'finished': html = screenFinished(); break;
+    default: html = screenHome();
+  }
+  const showHeader = S.screen !== 'setup-needed' && S.screen !== 'loading' && S.screen !== 'home';
+  const header = showHeader
+    ? `<div class="topbar"><span class="brand" role="button" tabindex="0" onclick="Game.goHome()" onkeydown="if(event.key==='Enter')Game.goHome()">&#128274; Vault Break</span></div>`
+    : '';
+  app.innerHTML = header + html;
+}
+
+async function init(){
+  if(CONFIG_MISSING){ fullRender(); return; }
+  const saved = loadSession();
+  if(!saved || !saved.roomCode || !saved.playerId){ fullRender(); return; }
+  S.screen = 'loading';
+  fullRender();
+  const room = await getRoomOnce(saved.roomCode);
+  if(room && room.players.some(p=>p.id===saved.playerId)){
+    S.playerId = saved.playerId;
+    S.playerName = saved.playerName || '';
+    S.roomCode = saved.roomCode;
+    S.room = room;
+    S.screen = screenForStatus(room.status) || 'home';
+    subscribeRoom(saved.roomCode);
+  } else {
+    clearSession();
+    S.screen = 'home';
+  }
+  fullRender();
+}
+
+init();
+})();
+</script>
+</body>
+</html>
