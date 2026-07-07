@@ -260,19 +260,12 @@
 <body>
 <div id="app"></div>
 
-<!-- Firebase (compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js"></script>
 
 <script>
 (function(){
 
-/* =========================================================================
-   FIREBASE SETUP
-   Paste your own free Firebase project's config below. Steps are shown
-   in-app on first load if this is left as-is, and are also in the README
-   panel rendered by screenSetupNeeded().
-   ========================================================================= */
 const firebaseConfig = {
   apiKey: "AIzaSyCf6E_YZPx1eZSnW8z8Im-PkAmtJWE21Mo",
   authDomain: "vaultcodegame.firebaseapp.com",
@@ -312,9 +305,6 @@ async function createRoomDoc(code, room){
   }catch(e){ console.error(e); return false; }
 }
 
-// Runs updateFn(room) inside a transaction; updateFn mutates room in place
-// and may throw a string reason to abort. Returns the resulting room, or
-// throws the abort reason.
 async function updateRoomTx(code, updateFn){
   const ref = roomRef(code);
   return db.runTransaction(async (tx)=>{
@@ -345,7 +335,7 @@ function saveSession(){
     localStorage.setItem(SESSION_KEY, JSON.stringify({
       playerId: S.playerId, playerName: S.playerName, roomCode: S.roomCode
     }));
-  }catch(e){ /* storage unavailable, refresh persistence just won't work */ }
+  }catch(e){  }
 }
 function loadSession(){
   try{
@@ -395,7 +385,6 @@ function computeFeedback(secret, guess){
   return result;
 }
 
-/* ---------- state ---------- */
 const S = {
   screen: CONFIG_MISSING ? 'setup-needed' : 'home',
   error:'',
@@ -458,7 +447,6 @@ function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
-/* ---------- actions ---------- */
 const Game = {
 
   goHome(){
@@ -638,7 +626,6 @@ function renderDigitPreview(elId, val, dc){
   el.innerHTML = html;
 }
 
-/* ---------- render ---------- */
 function dialSvg(){
   return `<div class="dial-wrap"><svg width="150" height="150" viewBox="0 0 200 200">
     <g class="dial-rotate">
